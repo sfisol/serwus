@@ -51,17 +51,35 @@ impl Default for BaseStats {
     }
 }
 
+/// Default limit of [`StatsWrapper::unfinished_requests_warning`]. A few requests in flight at
+/// once are normal (e.g. a page rendered on the server fetching its data in parallel), so the
+/// warning is meant for a backlog only.
+pub const DEFAULT_UNFINISHED_REQUESTS_WARNING: usize = 100;
+
 /// Wraps Service with StatMiddleware
 pub struct StatsWrapper(Rc<StatsConfig>);
 
 /// Web data with list of handlers to be excluded from statistics
+#[derive(Clone)]
 struct StatsConfig {
     excludes: HashSet<String>,
+    unfinished_requests_warning: usize,
 }
 
 impl StatsWrapper {
     pub fn new(excludes: HashSet<String>) -> Self {
-        Self(Rc::new(StatsConfig { excludes }))
+        Self(Rc::new(StatsConfig {
+            excludes,
+            unfinished_requests_warning: DEFAULT_UNFINISHED_REQUESTS_WARNING,
+        }))
+    }
+
+    /// Logs a warning when more than `limit` requests are still unfinished after one of them
+    /// finishes ([`DEFAULT_UNFINISHED_REQUESTS_WARNING`] by default).
+    pub fn unfinished_requests_warning(self, limit: usize) -> Self {
+        let mut config = Rc::unwrap_or_clone(self.0);
+        config.unfinished_requests_warning = limit;
+        Self(Rc::new(config))
     }
 }
 
@@ -122,6 +140,7 @@ where
 
     fn call(&self, req: ServiceRequest) -> Self::Future {
         let count_it = !self.config.excludes.contains(req.path());
+        let warning_limit = self.config.unfinished_requests_warning;
 
         // Count request start-of-handling
         let stats_arc_for_request = req.app_data::<web::Data<BaseStats>>();
@@ -161,7 +180,7 @@ where
                 {
                     stats.request_finished += 1;
                     let left = stats.request_started - stats.request_finished;
-                    if left > 1 {
+                    if left > warning_limit {
                         warn!("Number of unfinished requests: {left}");
                     }
                     *stats.status_codes.entry(status_code.as_u16()).or_insert(0) += 1;
