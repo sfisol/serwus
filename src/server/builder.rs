@@ -1,7 +1,7 @@
 use actix_cors::Cors;
 use actix_web::{
     App, HttpServer,
-    middleware::{Compress, Condition, ErrorHandlers},
+    middleware::{Compress, Condition, ErrorHandlers, Logger},
 };
 
 #[cfg(not(feature = "swagger"))]
@@ -18,8 +18,8 @@ use crate::server::json_error::default_error_handler;
 use super::threads;
 
 use super::stats::{
-    AppDataWrapper, BaseStats, StatsPresenter, StatsWrapper, default_healthcheck_handler,
-    default_readiness_handler, default_stats_handler,
+    AppDataWrapper, BaseStats, DEFAULT_UNFINISHED_REQUESTS_WARNING, StatsPresenter, StatsWrapper,
+    default_healthcheck_handler, default_readiness_handler, default_stats_handler,
 };
 
 pub struct Serwus<'a> {
@@ -32,6 +32,8 @@ pub struct Serwus<'a> {
     swagger_spec: DefaultApiRaw,
     json_errors: bool,
     compress: bool,
+    access_log: bool,
+    unfinished_requests_warning: usize,
 }
 
 impl Default for Serwus<'_> {
@@ -46,6 +48,8 @@ impl Default for Serwus<'_> {
             swagger_spec: DefaultApiRaw::default(),
             json_errors: false,
             compress: false,
+            access_log: true,
+            unfinished_requests_warning: DEFAULT_UNFINISHED_REQUESTS_WARNING,
         }
     }
 }
@@ -103,6 +107,21 @@ impl<'a> Serwus<'a> {
     /// rather than wrapping every scope in `Compress`.
     pub fn compress(mut self) -> Self {
         self.compress = true;
+        self
+    }
+
+    /// Doesn't log every request (`actix_web::middleware::Logger`), e.g. when a reverse proxy
+    /// in front of the service keeps its own access log.
+    pub fn without_access_log(mut self) -> Self {
+        self.access_log = false;
+        self
+    }
+
+    /// Logs a warning when more than `limit` requests are still unfinished after one of them
+    /// finishes ([`DEFAULT_UNFINISHED_REQUESTS_WARNING`] by default). A service expecting heavy
+    /// traffic can raise it, e.g. to 1000.
+    pub fn unfinished_requests_warning(mut self, limit: usize) -> Self {
+        self.unfinished_requests_warning = limit;
         self
     }
 
@@ -191,7 +210,10 @@ impl<'a> Serwus<'a> {
 
             let app = app
                 .wrap(cors_factory())
-                .wrap(StatsWrapper::default())
+                .wrap(
+                    StatsWrapper::default()
+                        .unfinished_requests_warning(self.unfinished_requests_warning),
+                )
                 .wrap({
                     let error_handlers = ErrorHandlers::new();
 
@@ -209,7 +231,7 @@ impl<'a> Serwus<'a> {
                 super::tracing::TracingSpanBuilder,
             >::new());
 
-            let app = app.wrap(actix_web::middleware::Logger::default());
+            let app = app.wrap(Condition::new(self.access_log, Logger::default()));
 
             #[cfg(feature = "swagger")]
             let app = app.build();

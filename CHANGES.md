@@ -3,6 +3,19 @@
 <!-- markdownlint-disable-next-line first-line-h1 -->
 ## Unreleased
 
+### Added
+
+* `Serwus::unfinished_requests_warning` - the number of unfinished requests above which a
+  warning is logged; a service expecting heavy traffic can raise it, e.g. to 1000.
+* `Serwus::without_access_log` - no log line for every request, e.g. when a reverse proxy in
+  front of the service keeps its own access log.
+
+### Changed
+
+* "Number of unfinished requests" is logged above 100 unfinished requests by default
+  (`DEFAULT_UNFINISHED_REQUESTS_WARNING`), not above 1: a few parallel requests, such as
+  a page rendered on the server fetching its data, filled the log with it.
+
 ### Fixed
 
 * serwus-test - `Postgres::url` points where testcontainers says the container is reached
