@@ -29,15 +29,24 @@ pub use app_data::{DefaultAppData, default_app_data};
 pub use builder::Serwus;
 
 /// Use this Cors builder if you want to send wildcard and allow default set ot http methods and headers
+/// (with `chunked_upload`, the headers of a part of a file too)
 pub fn default_cors() -> Cors {
+    let headers = [
+        http::header::AUTHORIZATION,
+        http::header::ACCEPT,
+        http::header::CONTENT_TYPE,
+    ];
+    #[cfg(feature = "chunked_upload")]
+    let headers = {
+        use crate::utils::chunked_upload::{CHUNK_ID, CHUNK_OFFSET, CHUNK_TOTAL};
+        headers
+            .into_iter()
+            .chain([CHUNK_ID, CHUNK_OFFSET, CHUNK_TOTAL])
+    };
     Cors::default()
         .send_wildcard()
         .allowed_methods(vec!["GET", "POST", "PUT", "DELETE", "OPTIONS"])
-        .allowed_headers(vec![
-            http::header::AUTHORIZATION,
-            http::header::ACCEPT,
-            http::header::CONTENT_TYPE,
-        ])
+        .allowed_headers(headers)
         .max_age(3600)
 }
 

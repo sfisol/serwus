@@ -17,6 +17,7 @@ Helpers for building actix-web/diesel based services.
 * **Serwus::compress** - Compression of all responses of the service (brotli, gzip, zstd)
 * **load_env** - Reads `.env` into the environment once, without overriding variables already set
 * **Session cookie** (`session` feature) - Opaque session token in an `HttpOnly` cookie, stored as a hash
+* **ChunkedUpload** (`chunked_upload` feature) - Files uploaded in parts, straight to disk, resumed after a part is cut off
 
 ## Example
 
@@ -70,5 +71,6 @@ async fn main() -> std::io::Result<()> {
 | `swagger` | | OpenAPI v2 spec and Swagger UI (`paperclip`), outside the `prod` environment |
 | `openapi_v3` | | `swagger` with the OpenAPI v3 spec too |
 | `actix_validation` | | `render_single_validation_error` - a `validator` error as an actix-web error |
+| `chunked_upload` | | Files uploaded in parts, straight to disk (`utils::chunked_upload`) |
 | `rabbit` | | RabbitMQ through `lapin`: a consumer handing messages to an actor, confirmed publishing |
 | `rabbit_tls` | | `rabbit` with TLS for `amqps://` URIs (needs a C toolchain and CMake) |
