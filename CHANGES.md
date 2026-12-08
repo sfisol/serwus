@@ -5,6 +5,10 @@
 
 ### Added
 
+* `chunked_upload` feature - `utils::chunked_upload`: a file uploaded in parts, each
+  a `multipart/form-data` form, appended straight to disk (`ChunkedUpload`). A part cut off
+  may be sent again, a file nobody sends more of is removed after a while, and a form without
+  the fields of a part is a whole file at once.
 * `server::form` - one handler for a form posted by a browser and sent by an app in the page:
   `FormFields` takes the fields as a form or as JSON, by `Content-Type` (documented in swagger
   as a JSON body), and `form_redirect` answers a browser with `303 See Other` (`see_other`), and
