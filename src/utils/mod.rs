@@ -25,3 +25,6 @@ pub mod wrap_display;
 
 #[cfg(feature = "actix-multipart")]
 pub mod read_bytes;
+
+#[cfg(feature = "chunked_upload")]
+pub mod chunked_upload;

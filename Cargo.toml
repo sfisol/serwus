@@ -30,6 +30,8 @@ auth_core = ["jsonwebtoken", "thiserror", "rand", "rust-argon2"]
 # Sessions in a cookie: an opaque random token, stored by the service as a hash
 session = ["rand", "sha2"]
 actix_validation = []
+# Files uploaded in parts, straight to disk (`utils::chunked_upload`)
+chunked_upload = ["actix-multipart", "rand"]
 rs256_jwks = ["alcoholic_jwt", "awc", "awc/rustls-0_23-webpki-roots"]
 # Same as `rs256_jwks`, but the JWKS client trusts the operating system certificate
 # store instead of the root set bundled by `webpki-roots`. Enable this one *instead of*
