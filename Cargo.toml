@@ -75,6 +75,7 @@ log = "0.4"
 serwus-derive = { path = "serwus-derive", version = "0.2" }
 num_cpus = "1"
 paperclip = { version = "0.9", features = ["actix4", "rust_decimal", "chrono", "swagger-ui" ], optional = true }
+percent-encoding = "2"
 thiserror = { version = "2", optional = true }
 r2d2 = { version = "0.8", optional = true }
 rand = { version = "0.10", optional = true }
