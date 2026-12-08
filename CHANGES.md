@@ -5,6 +5,11 @@
 
 ### Added
 
+* `server::form` - one handler for a form posted by a browser and sent by an app in the page:
+  `FormFields` takes the fields as a form or as JSON, by `Content-Type` (documented in swagger
+  as a JSON body), and `form_redirect` answers a browser with `303 See Other` (`see_other`), and
+  an app asking for JSON with the same address in `FormRedirect`. `encode_location` makes an
+  address with letters beyond ASCII fit `Location`.
 * `Serwus::unfinished_requests_warning` - the number of unfinished requests above which a
   warning is logged; a service expecting heavy traffic can raise it, e.g. to 1000.
 * `Serwus::without_access_log` - no log line for every request, e.g. when a reverse proxy in

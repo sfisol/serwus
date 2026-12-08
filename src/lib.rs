@@ -5,6 +5,7 @@
 //! * **[MultiPool](db_pool::multi::MultiPool)** - Master/replica-aware wrapper for `r2d2`
 //! * **[StatsPresenter](server::stats::StatsPresenter)** - Framework for readiness and statistics reporting
 //! * **[JsonError](server::json_error::JsonError)** - Middleware that makes actix-web return errors as JSONs
+//! * **[form](server::form)** - Forms answered alike when posted by a browser and sent by an app in the page
 //!
 //! ## Example
 //!

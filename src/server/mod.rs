@@ -2,6 +2,7 @@
 
 pub mod app_data;
 mod builder;
+pub mod form;
 pub mod json_error;
 #[cfg(feature = "metrics")]
 pub mod metrics;

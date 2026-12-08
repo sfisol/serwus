@@ -4646,6 +4646,7 @@ dependencies = [
  "metrics-exporter-prometheus",
  "num_cpus",
  "paperclip",
+ "percent-encoding",
  "r2d2",
  "rand 0.10.4",
  "rust-argon2",
