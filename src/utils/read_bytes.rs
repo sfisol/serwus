@@ -235,7 +235,7 @@ async fn read_field(field: &mut Field, max_size: usize) -> Result<Option<Bytes>,
 /// `max_bytes` bytes. The rest of a field is counted here chunk by chunk — `Multipart` would
 /// skip it without any limit when asked for the next field. Errors just end it: the response
 /// goes out either way.
-async fn drain(payload: &mut Multipart, mut field: Option<Field>, max_bytes: usize) {
+pub(crate) async fn drain(payload: &mut Multipart, mut field: Option<Field>, max_bytes: usize) {
     let mut left = max_bytes;
 
     loop {

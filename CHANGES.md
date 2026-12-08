@@ -6,9 +6,16 @@
 ### Added
 
 * `chunked_upload` feature - `utils::chunked_upload`: a file uploaded in parts, each
-  a `multipart/form-data` form, appended straight to disk (`ChunkedUpload`). A part cut off
-  may be sent again, a file nobody sends more of is removed after a while, and a form without
-  the fields of a part is a whole file at once.
+  a `multipart/form-data` form with the id, offset and total of the file in the `Chunk-Id`,
+  `Chunk-Offset` and `Chunk-Total` headers, appended straight to disk (`ChunkedUpload`). A part
+  cut off may be sent again, one part of a file is received at a time, a whole file is moved out
+  of the way of the parts and removed unless the app moves it where it belongs
+  (`Whole::persist`) or keeps it, a file nobody sends more of is removed after a while, and a
+  form without the headers of a part is a whole file at once. `ChunkError` answers with
+  a `JsonError` whose status tells a client what to do next: send the part again (`408`), go on
+  from the byte the server has (`409`, `received` in `data`), send it again in a while (`423`,
+  `retry_after` in `data` and `Retry-After`), or that the file is gone (`410`). `default_cors`
+  lets the headers of a part through.
 * `server::form` - one handler for a form posted by a browser and sent by an app in the page:
   `FormFields` takes the fields as a form or as JSON, by `Content-Type` (documented in swagger
   as a JSON body), and `form_redirect` answers a browser with `303 See Other` (`see_other`), and

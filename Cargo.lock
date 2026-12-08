@@ -4656,6 +4656,7 @@ dependencies = [
  "sha2 0.11.1",
  "testcontainers-modules",
  "thiserror 2.0.21",
+ "tokio",
  "tracing",
  "tracing-actix-web",
  "tracing-bunyan-formatter",
