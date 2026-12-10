@@ -9,6 +9,8 @@ use log::warn;
 use serde::{Serialize, de::DeserializeOwned};
 
 /// Object implementing this trait is able to provide a secret (for decoding itself)
+///
+/// An empty secret is not a key: encoding and decoding with it fail with `InvalidKeyFormat`.
 pub trait KnowSecret {
     fn get_secret() -> Vec<u8>;
 }
@@ -19,7 +21,7 @@ where
     T: Serialize + KnowSecret,
 {
     let header: &Header = &Header::default();
-    encode(header, object, &EncodingKey::from_secret(&T::get_secret()))
+    encode(header, object, &EncodingKey::from_secret(&T::get_secret())?)
 }
 
 /// Trait allowing to be decoded from string to self using some secret.
@@ -36,7 +38,7 @@ impl<T: Clone + DeserializeOwned + KnowSecret> FromEncoded for T {
 
         decode::<T>(
             encoded_token,
-            &DecodingKey::from_secret(&T::get_secret()),
+            &DecodingKey::from_secret(&T::get_secret())?,
             validation,
         )
         .map(|data| data.claims)
@@ -77,5 +79,72 @@ pub fn from_request<T: Sized + FromEncoded>(req: &HttpRequest) -> Result<T, Erro
             }
         }
         Ok(access_token) => Ok(access_token),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use jsonwebtoken::errors::ErrorKind;
+    use serde::Deserialize;
+
+    use super::*;
+
+    #[derive(Clone, Debug, Serialize, Deserialize)]
+    struct WithoutSecret {
+        exp: i64,
+    }
+
+    impl KnowSecret for WithoutSecret {
+        fn get_secret() -> Vec<u8> {
+            Vec::new()
+        }
+    }
+
+    // `jsonwebtoken` picks its backend by its features; with both of them the app installs one
+    #[cfg(any(
+        all(feature = "auth", not(feature = "auth_aws_lc_rs")),
+        all(feature = "auth_aws_lc_rs", not(feature = "auth"))
+    ))]
+    #[test]
+    fn a_token_is_decoded_with_the_secret_it_was_encoded_with() {
+        #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+        struct Claims {
+            sub: String,
+            exp: i64,
+        }
+
+        impl KnowSecret for Claims {
+            fn get_secret() -> Vec<u8> {
+                b"secret".to_vec()
+            }
+        }
+
+        let claims = Claims {
+            sub: "someone".to_owned(),
+            exp: chrono::Utc::now().timestamp() + 60,
+        };
+
+        let token = encode_jwt(&claims).expect("a token");
+
+        assert_eq!(Claims::from_encoded(&token).expect("the claims"), claims);
+        assert!(matches!(
+            Claims::from_encoded(&format!("{token}x")).map_err(|e| e.into_kind()),
+            Err(ErrorKind::InvalidSignature)
+        ));
+    }
+
+    #[test]
+    fn an_empty_secret_is_not_a_key() {
+        let encoded = encode_jwt(&WithoutSecret { exp: 0 });
+        let decoded = WithoutSecret::from_encoded("e30.e30.e30");
+
+        assert!(matches!(
+            encoded.map_err(|e| e.into_kind()),
+            Err(ErrorKind::InvalidKeyFormat)
+        ));
+        assert!(matches!(
+            decoded.map_err(|e| e.into_kind()),
+            Err(ErrorKind::InvalidKeyFormat)
+        ));
     }
 }

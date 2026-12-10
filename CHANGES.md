@@ -1,43 +1,33 @@
 <!-- markdownlint-configure-file { "no-duplicate-heading": { "siblings_only": true } } -->
 
 <!-- markdownlint-disable-next-line first-line-h1 -->
-## Unreleased
+## 0.2.9 - 2026-12-11
+
+### Breaking
+
+* `jsonwebtoken` 12: `encode_jwt` and `FromEncoded::from_encoded` return its `errors::Error`.
+  Fixes RUSTSEC-2023-0071, RUSTSEC-2026-0387 and RUSTSEC-2026-0620 with the `auth` feature.
+* Encoding and decoding with an empty `KnowSecret::get_secret` fail with `InvalidKeyFormat`.
 
 ### Added
 
-* `chunked_upload` feature - `utils::chunked_upload`: a file uploaded in parts, each
-  a `multipart/form-data` form with the id, offset and total of the file in the `Chunk-Id`,
-  `Chunk-Offset` and `Chunk-Total` headers, appended straight to disk (`ChunkedUpload`). A part
-  cut off may be sent again, one part of a file is received at a time, a whole file is moved out
-  of the way of the parts and removed unless the app moves it where it belongs
-  (`Whole::persist`) or keeps it, a file nobody sends more of is removed after a while, and a
-  form without the headers of a part is a whole file at once. `ChunkError` answers with
-  a `JsonError` whose status tells a client what to do next: send the part again (`408`), go on
-  from the byte the server has (`409`, `received` in `data`), send it again in a while (`423`,
-  `retry_after` in `data` and `Retry-After`), or that the file is gone (`410`). `default_cors`
-  lets the headers of a part through.
-* `server::form` - one handler for a form posted by a browser and sent by an app in the page:
-  `FormFields` takes the fields as a form or as JSON, by `Content-Type` (documented in swagger
-  as a JSON body), and `form_redirect` answers a browser with `303 See Other` (`see_other`), and
-  an app asking for JSON with the same address in `FormRedirect`. `encode_location` makes an
-  address with letters beyond ASCII fit `Location`.
-* `Serwus::unfinished_requests_warning` - the number of unfinished requests above which a
-  warning is logged; a service expecting heavy traffic can raise it, e.g. to 1000.
-* `Serwus::without_access_log` - no log line for every request, e.g. when a reverse proxy in
-  front of the service keeps its own access log.
+* `chunked_upload` feature - `utils::chunked_upload`: files uploaded in parts straight to disk,
+  resumed after a cut-off part (`ChunkedUpload`); `default_cors` allows the `Chunk-*` headers.
+* `server::form` - a form posted by a browser or sent as JSON by an app (`FormFields`),
+  answered with `303 See Other` or JSON (`form_redirect`, `see_other`, `encode_location`).
+* `Serwus::unfinished_requests_warning` and `StatsWrapper::unfinished_requests_warning` - the
+  number of unfinished requests above which a warning is logged.
+* `Serwus::without_access_log` - turns off the access log (`actix_web::middleware::Logger`).
 
 ### Changed
 
-* "Number of unfinished requests" is logged above 100 unfinished requests by default
-  (`DEFAULT_UNFINISHED_REQUESTS_WARNING`), not above 1: a few parallel requests, such as
-  a page rendered on the server fetching its data, filled the log with it.
+* "Number of unfinished requests" is logged above 100 unfinished requests by default, not above
+  1 (`DEFAULT_UNFINISHED_REQUESTS_WARNING`).
 
 ### Fixed
 
-* serwus-test - `Postgres::url` points where testcontainers says the container is reached
-  (`get_host`), not always at `127.0.0.1`: tests running in a container next to the Docker
-  socket, f. ex. a CI job, connect through the gateway of the `bridge` network, and with a TCP
-  `DOCKER_HOST` through its host. A local Docker stays at `127.0.0.1`.
+* serwus-test - `Postgres::url` always pointed at `127.0.0.1`, not where testcontainers says
+  the container is reached (`get_host`), e.g. from a CI job running in a container.
 
 ## 0.2.8 - 2026-11-16
 
