@@ -1,0 +1,14 @@
+# Advisories of `cargo audit` that serwus can't fix: they come with actix-web 4, actix-http 3 and
+# awc 3, whose newest releases still pin the affected versions. Remove an entry once a release
+# with the fix is out. An application has its own lock file and audits it itself.
+[advisories]
+ignore = [
+    # cookie 0.16 (actix-web 4.22, awc 3.11): a private cookie (`PrivateJar::add`) may reuse
+    # a nonce after `fork()`. Serwus doesn't enable `secure-cookies` of actix-web (the `private`
+    # feature of cookie), so `PrivateJar` isn't compiled, and it doesn't fork.
+    "RUSTSEC-2026-0594",
+    # h2 0.3 (actix-http 3.22, awc 3.11): unbounded empty DATA frames, low severity, fixed only
+    # in h2 0.4. The server speaks HTTP/2 only with the `http2` feature; `rs256_jwks` pulls h2 0.3
+    # in through awc, a client of a trusted JWKS endpoint.
+    "RUSTSEC-2026-0258",
+]

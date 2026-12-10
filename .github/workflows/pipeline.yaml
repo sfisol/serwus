@@ -96,3 +96,19 @@ jobs:
         with:
           command: test
           args: --no-default-features
+
+  audit:
+    name: Security audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+
+      # Fails on a vulnerable crate in Cargo.lock; the advisories ignored, and why, are in
+      # .cargo/audit.toml. An unmaintained crate is only a warning.
+      - name: Audit dependencies
+        run: cargo audit

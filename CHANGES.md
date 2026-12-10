@@ -3,6 +3,14 @@
 <!-- markdownlint-disable-next-line first-line-h1 -->
 ## Unreleased
 
+### Breaking
+
+* `jsonwebtoken` 12: `encode_jwt` and `FromEncoded::from_encoded` return its `errors::Error`.
+  Its RustCrypto backend (`auth`) no longer pulls in `rsa` 0.9 (RUSTSEC-2023-0071),
+  `crypto-bigint` 0.5 (RUSTSEC-2026-0387) or `curve25519-dalek` 4 (RUSTSEC-2026-0620).
+* An empty secret (`KnowSecret::get_secret`) is not a key: encoding and decoding with it fail
+  with `InvalidKeyFormat` instead of signing and verifying tokens with an empty key.
+
 ### Added
 
 * `chunked_upload` feature - `utils::chunked_upload`: a file uploaded in parts, each
